@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เส้นทางนักทำดี</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Mali:wght@600;700&family=Sarabun:wght@400;600;700&display=swap');
+
+  :root{
+    --bg:#EAF6FF;
+    --card-bg:#FFFFFF;
+    --ink:#2D2A3D;
+    --ink-soft:#6a6680;
+    --yellow:#FFD23F;
+    --coral:#FF6F59;
+    --green:#4CAF7D;
+    --purple:#8C7AE6;
+    --purple-light:#EFE9FF;
+    --shadow: rgba(45,42,61,0.14);
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background: radial-gradient(circle at 15% 10%, #fff7da 0%, var(--bg) 45%, #d9ecff 100%);
+    font-family:'Sarabun', sans-serif;
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+    padding:24px 16px 48px;
+  }
+
+  .app{ width:100%; max-width:760px; }
+
+  /* ---------- Header ---------- */
+  header{ text-align:center; margin-bottom:18px; }
+
+  .mascot{ width:64px; height:64px; }
+
+  h1{
+    font-family:'Mali', sans-serif;
+    font-weight:700;
+    font-size:clamp(28px, 6vw, 38px);
+    margin:8px 0 4px;
+    color:var(--purple);
+  }
+
+  .subtitle{
+    color:var(--ink-soft);
+    font-size:15px;
+    margin:0;
+  }
+
+  /* ---------- Progress trail ---------- */
+  .trail{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    margin:24px 0 8px;
+    flex-wrap:wrap;
+  }
+  .stone{
+    width:26px; height:26px;
+    border-radius:50%;
+    background:#fff;
+    border:2px solid #D9D3F5;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:700; color:var(--ink-soft);
+    transition:transform .25s, background .25s, border-color .25s;
+    flex-shrink:0;
+  }
+  .stone.done{ background:var(--green); border-color:var(--green); color:#fff; }
+  .stone.current{ transform:scale(1.25); border-color:var(--purple); color:var(--purple); }
+  .trail-line{ width:14px; height:2px; background:#D9D3F5; flex-shrink:0; }
+
+  .round-label{
+    text-align:center;
+    font-weight:700;
+    color:var(--ink-soft);
+    margin-bottom:18px;
+    font-size:14px;
+  }
+
+  /* ---------- Cards ---------- */
+  .stage{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+  }
+  @media (max-width:520px){
+    .stage{ grid-template-columns:1fr; }
+  }
+
+  .card{
+    background:var(--card-bg);
+    border-radius:28px;
+    border:4px solid transparent;
+    box-shadow:0 10px 24px var(--shadow);
+    padding:18px 14px 20px;
+    cursor:pointer;
+    text-align:center;
+    transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+    position:relative;
+  }
+  .card:hover{ transform:translateY(-4px); }
+  .card:focus-visible{ outline:3px solid var(--purple); outline-offset:3px; }
+  .card.selected{
+    border-color:var(--purple);
+    box-shadow:0 14px 28px var(--shadow);
+  }
+  .card.selected::after{
+    content:"✓";
+    position:absolute;
+    top:-14px; right:-10px;
+    width:34px; height:34px;
+    background:var(--purple);
+    color:#fff;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px;
+    box-shadow:0 4px 10px var(--shadow);
+  }
+  .card svg{ width:120px; height:120px; }
+  .caption{
+    font-weight:600;
+    font-size:15px;
+    line-height:1.4;
+    color:var(--ink);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .card, .stone{ transition:none; }
+    .card:hover{ transform:none; }
+  }
+
+  /* ---------- Controls ---------- */
+  .controls{
+    display:flex;
+    justify-content:center;
+    margin-top:26px;
+  }
+  button.primary{
+    font-family:'Mali', sans-serif;
+    font-size:18px;
+    font-weight:700;
+    color:#fff;
+    background:var(--purple);
+    border:none;
+    border-radius:999px;
+    padding:13px 38px;
+    cursor:pointer;
+    box-shadow:0 8px 18px var(--shadow);
+    transition:transform .15s, opacity .15s, background .15s;
+  }
+  button.primary:disabled{
+    background:#C9C3E8;
+    cursor:not-allowed;
+    box-shadow:none;
+  }
+  button.primary:not(:disabled):hover{ transform:translateY(-2px); }
+  button.primary:focus-visible{ outline:3px solid var(--coral); outline-offset:3px; }
+
+  /* ---------- Summary ---------- */
+  .summary{
+    background:var(--card-bg);
+    border-radius:28px;
+    box-shadow:0 10px 28px var(--shadow);
+    padding:36px 28px;
+    text-align:center;
+  }
+  .summary .mascot-big{ width:96px; height:96px; margin-bottom:8px; }
+  .summary h2{
+    font-family:'Mali', sans-serif;
+    font-size:26px;
+    margin:6px 0 18px;
+    color:var(--purple);
+  }
+  .score-row{
+    display:flex;
+    justify-content:center;
+    gap:22px;
+    margin:18px 0 22px;
+    flex-wrap:wrap;
+  }
+  .score-box{
+    background:var(--purple-light);
+    border-radius:20px;
+    padding:18px 26px;
+    min-width:130px;
+  }
+  .score-box .num{
+    font-family:'Mali', sans-serif;
+    font-size:38px;
+    font-weight:700;
+    color:var(--green);
+  }
+  .score-box.bad .num{ color:var(--coral); }
+  .score-box .lbl{ font-size:14px; color:var(--ink-soft); font-weight:600; }
+  .message{
+    font-size:16px;
+    line-height:1.6;
+    color:var(--ink);
+    max-width:480px;
+    margin:0 auto 24px;
+  }
+
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <svg class="mascot" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 6 L61 38 L96 38 L67 58 L78 92 L50 71 L22 92 L33 58 L4 38 L39 38 Z" fill="var(--yellow)"/>
+      <circle cx="42" cy="50" r="3.4" fill="var(--ink)"/>
+      <circle cx="58" cy="50" r="3.4" fill="var(--ink)"/>
+      <path d="M40 58 Q50 67 60 58" stroke="var(--ink)" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </svg>
+    <h1>เส้นทางนักทำดี</h1>
+    <p class="subtitle">เลือกภาพที่แสดงการทำสิ่งที่ดี ทั้งหมด 10 รอบ</p>
+  </header>
+
+  <div id="trail" class="trail" aria-hidden="true"></div>
+  <p class="round-label" id="roundLabel"></p>
+
+  <main id="game">
+    <div class="stage" id="stage" role="group" aria-label="เลือกภาพหนึ่งภาพ"></div>
+    <div class="controls">
+      <button class="primary" id="nextBtn" disabled>ถัดไป</button>
+    </div>
+  </main>
+
+  <section id="summary" class="summary hidden">
+    <svg class="mascot-big" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 6 L61 38 L96 38 L67 58 L78 92 L50 71 L22 92 L33 58 L4 38 L39 38 Z" fill="var(--yellow)"/>
+      <circle cx="42" cy="50" r="3.6" fill="var(--ink)"/>
+      <circle cx="58" cy="50" r="3.6" fill="var(--ink)"/>
+      <path d="M38 56 Q50 70 62 56" stroke="var(--ink)" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    </svg>
+    <h2>สรุปผลการเลือกของหนู</h2>
+    <div class="score-row">
+      <div class="score-box good">
+        <div class="num" id="goodCount">0</div>
+        <div class="lbl">เลือกสิ่งที่ดี</div>
+      </div>
+      <div class="score-box bad">
+        <div class="num" id="badCount">0</div>
+        <div class="lbl">เลือกสิ่งที่ไม่ดี</div>
+      </div>
+    </div>
+    <p class="message" id="summaryMessage"></p>
+    <button class="primary" id="restartBtn">เล่นใหม่อีกครั้ง</button>
+  </section>
+
+</div>
+
+<script>
+/* ---------------- Character templates ---------------- */
+function charSVG(shirt, mood){
+  if(mood === 'happy'){
+    return `
+      <rect x="38" y="55" width="44" height="42" rx="18" fill="${shirt}"/>
+      <path d="M38 65 Q22 60 18 78" stroke="${shirt}" stroke-width="10" stroke-linecap="round" fill="none"/>
+      <path d="M82 65 Q98 60 102 78" stroke="${shirt}" stroke-width="10" stroke-linecap="round" fill="none"/>
+      <circle cx="60" cy="38" r="22" fill="#FFD9B3"/>
+      <path d="M40 30 Q60 8 80 30 Q78 18 60 16 Q42 18 40 30 Z" fill="#5b4636"/>
+      <circle cx="52" cy="36" r="2.6" fill="#2D2A3D"/>
+      <circle cx="68" cy="36" r="2.6" fill="#2D2A3D"/>
+      <path d="M49 44 Q60 54 71 44" stroke="#2D2A3D" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <circle cx="46" cy="42" r="3" fill="#FFB6A3" opacity="0.6"/>
+      <circle cx="74" cy="42" r="3" fill="#FFB6A3" opacity="0.6"/>
+    `;
+  }
+  return `
+    <rect x="38" y="55" width="44" height="42" rx="18" fill="${shirt}"/>
+    <path d="M38 67 Q28 80 32 95" stroke="${shirt}" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <path d="M82 67 Q92 80 88 95" stroke="${shirt}" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <circle cx="60" cy="38" r="22" fill="#FFD9B3"/>
+    <path d="M40 30 Q60 8 80 30 Q78 18 60 16 Q42 18 40 30 Z" fill="#5b4636"/>
+    <circle cx="52" cy="37" r="2.6" fill="#2D2A3D"/>
+    <circle cx="68" cy="37" r="2.6" fill="#2D2A3D"/>
+    <path d="M51 48 Q60 44 69 48" stroke="#2D2A3D" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  `;
+}
+
+const badgeBg = `<circle cx="95" cy="24" r="22" fill="#F0EDFB" stroke="#D9D3F5" stroke-width="2"/>`;
+
+/* ---------------- Action badges (simple glyphs) ---------------- */
+const PROPS = {
+  shareHeart: `<path d="M89 22c0-3.5 4-5.5 6-2.3 2-3.2 6-1.2 6 2.3 0 3.5-6 8-6 8s-6-4.5-6-8z" fill="#FF6F59"/>`,
+  keepBox: `<rect x="86" y="15" width="18" height="14" rx="2" fill="none" stroke="#2D2A3D" stroke-width="2"/><line x1="86" y1="15" x2="104" y2="29" stroke="#2D2A3D" stroke-width="2"/>`,
+  binCheck: `<rect x="88" y="15" width="14" height="16" rx="2" fill="none" stroke="#2D2A3D" stroke-width="2"/><line x1="86" y1="15" x2="104" y2="15" stroke="#2D2A3D" stroke-width="2"/><line x1="92" y1="19" x2="92" y2="27" stroke="#2D2A3D" stroke-width="1.5"/><line x1="98" y1="19" x2="98" y2="27" stroke="#2D2A3D" stroke-width="1.5"/>`,
+  litterDots: `<rect x="86" y="14" width="5" height="5" fill="#2D2A3D" transform="rotate(15 88 16)"/><rect x="98" y="20" width="5" height="5" fill="#2D2A3D" transform="rotate(-10 100 22)"/><rect x="90" y="28" width="5" height="5" fill="#2D2A3D" transform="rotate(25 92 30)"/>`,
+  liftArrow: `<path d="M95 30 L95 14 M88 20 L95 12 L102 20" stroke="#2D2A3D" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="95" cy="8" r="2.4" fill="#FF6F59"/>`,
+  walkAway: `<ellipse cx="88" cy="28" rx="3" ry="5" fill="#2D2A3D" transform="rotate(20 88 28)"/><ellipse cx="99" cy="17" rx="3" ry="5" fill="#2D2A3D" transform="rotate(20 99 17)"/>`,
+  toothSparkle: `<rect x="86" y="24" width="20" height="5" rx="2.5" fill="#5BAFFF"/><line x1="100" y1="18" x2="100" y2="24" stroke="#5BAFFF" stroke-width="2" stroke-linecap="round"/><line x1="103" y1="20" x2="103" y2="24" stroke="#5BAFFF" stroke-width="2" stroke-linecap="round"/><path d="M86 12 l2 2 l2-2 l-2-2z" fill="#FFD23F"/>`,
+  toothPlain: `<path d="M91 12 q4-3 8 0 q3 9-2 16 q-1 2-2 0 q-1-2-2 0 q-2 2-2 0 q-5-7-0-16z" fill="#ffffff" stroke="#2D2A3D" stroke-width="1.4"/>`,
+  queueLine: `<circle cx="95" cy="14" r="3" fill="#2D2A3D"/><circle cx="95" cy="22" r="3" fill="#2D2A3D"/><circle cx="95" cy="30" r="3" fill="#2D2A3D"/>`,
+  queueMess: `<circle cx="88" cy="14" r="3" fill="#2D2A3D"/><circle cx="101" cy="18" r="3" fill="#2D2A3D"/><circle cx="91" cy="29" r="3" fill="#2D2A3D"/>`,
+  waterDrop: `<path d="M95 12 q6 8 0 14 q-6-6 0-14z" fill="#5BAFFF"/><circle cx="88" cy="29" r="3" fill="#FF6F59"/><circle cx="95" cy="31" r="3.4" fill="#FFD23F"/><circle cx="102" cy="29" r="3" fill="#FF6F59"/>`,
+  brokenPetal: `<circle cx="93" cy="16" r="3" fill="#FF6F59"/><circle cx="100" cy="16" r="3" fill="#FF6F59"/><circle cx="96" cy="11" r="3" fill="#FF6F59"/><circle cx="96" cy="16" r="2.6" fill="#FFD23F"/><circle cx="89" cy="30" r="2.6" fill="#FF6F59" opacity="0.6"/><line x1="89" y1="22" x2="89" y2="27" stroke="#2D2A3D" stroke-width="1.2"/>`,
+  thanksBubble: `<path d="M84 14h24a3 3 0 013 3v7a3 3 0 01-3 3H97l-5 5v-5h-8a3 3 0 01-3-3v-7a3 3 0 013-3z" fill="#fff" stroke="#2D2A3D" stroke-width="1.4"/><path d="M93 19c0-1.6 1.8-2.4 2.6-1 .8-1.4 2.6-0.6 2.6 1 0 1.6-2.6 3.4-2.6 3.4s-2.6-1.8-2.6-3.4z" fill="#FF6F59"/>`,
+  rudeBubble: `<path d="M84 14h24a3 3 0 013 3v7a3 3 0 01-3 3H97l-5 5v-5h-8a3 3 0 01-3-3v-7a3 3 0 013-3z" fill="#fff" stroke="#2D2A3D" stroke-width="1.4"/><path d="M93 16 l2 3 l-2 2 l3 1 l-1 3" stroke="#2D2A3D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  bagCheck: `<rect x="87" y="14" width="17" height="15" rx="3" fill="#FFD23F" stroke="#2D2A3D" stroke-width="1.4"/><path d="M90 22 l3 3 l7-8" stroke="#2D2A3D" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  bagX: `<rect x="87" y="14" width="17" height="15" rx="3" fill="#FFD23F" stroke="#2D2A3D" stroke-width="1.4"/><line x1="91" y1="18" x2="100" y2="27" stroke="#2D2A3D" stroke-width="2" stroke-linecap="round"/><line x1="100" y1="18" x2="91" y2="27" stroke="#2D2A3D" stroke-width="2" stroke-linecap="round"/>`,
+  waiGreet: `<path d="M91 26 q4-10 8 0" stroke="#2D2A3D" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M95 12 l2 3 l-2 3 l-2-3z" fill="#FFD23F"/>`,
+  lookAway: `<circle cx="95" cy="20" r="7" fill="none" stroke="#2D2A3D" stroke-width="1.6"/><line x1="88" y1="13" x2="102" y2="27" stroke="#2D2A3D" stroke-width="1.6"/>`,
+  tidyBox: `<rect x="86" y="14" width="18" height="16" rx="3" fill="none" stroke="#2D2A3D" stroke-width="2"/><path d="M90 22 l3 3 l7-8" stroke="#2D2A3D" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  messyPile: `<rect x="86" y="14" width="7" height="7" fill="#2D2A3D" transform="rotate(12 89 17)"/><rect x="97" y="22" width="6" height="6" fill="#2D2A3D" transform="rotate(-15 100 25)"/><rect x="91" y="26" width="5" height="5" fill="#2D2A3D" transform="rotate(20 93 28)"/>`,
+};
+
+function icon(shirt, mood, propKey){
+  return `<svg viewBox="0 0 120 120">${charSVG(shirt, mood)}${badgeBg}${PROPS[propKey]}</svg>`;
+}
+
+/* ---------------- Scenario data ---------------- */
+const PALETTE = ['#5BAFFF', '#FF6F59', '#4CAF7D', '#FFD23F', '#8C7AE6'];
+
+const SCENARIOS = [
+  // ธีม: การแบ่งปัน
+  { good:'แบ่งของเล่นให้เพื่อนเล่นด้วยกัน', goodProp:'shareHeart', bad:'หวงของเล่น ไม่ให้เพื่อนเล่นด้วย', badProp:'keepBox' },
+  { good:'แบ่งขนมให้เพื่อนกินด้วยกัน', goodProp:'shareHeart', bad:'กินขนมคนเดียวไม่แบ่งใคร', badProp:'keepBox' },
+  { good:'ให้เพื่อนยืมดินสอที่มีเหลือ', goodProp:'shareHeart', bad:'ไม่ให้เพื่อนยืมของเลย', badProp:'keepBox' },
+  { good:'ชวนเพื่อนเล่นด้วยกัน', goodProp:'shareHeart', bad:'กันเพื่อนไม่ให้เข้ากลุ่มเล่น', badProp:'keepBox' },
+  { good:'แบ่งร่มให้เพื่อนเดินตอนฝนตก', goodProp:'shareHeart', bad:'ไม่แบ่งร่มให้เพื่อนทั้งที่มีร่มใหญ่', badProp:'keepBox' },
+  { good:'ให้เพื่อนนั่งก่อนเมื่อมีเก้าอี้ไม่พอ', goodProp:'shareHeart', bad:'แย่งที่นั่งจนเพื่อนต้องยืน', badProp:'keepBox' },
+  { good:'แบ่งสีให้เพื่อนใช้วาดรูป', goodProp:'shareHeart', bad:'ใช้สีคนเดียวไม่ให้เพื่อนยืม', badProp:'keepBox' },
+  { good:'ให้เพื่อนยืมหนังสือที่อ่านจบแล้ว', goodProp:'shareHeart', bad:'ไม่ยอมให้เพื่อนยืมหนังสือเลย', badProp:'keepBox' },
+  { good:'ชวนเพื่อนนั่งกินข้าวด้วยกัน', goodProp:'shareHeart', bad:'นั่งกินข้าวคนเดียวไม่ชวนเพื่อน', badProp:'keepBox' },
+  { good:'แบ่งลูกโป่งให้น้องเล่นด้วย', goodProp:'shareHeart', bad:'แย่งลูกโป่งจากน้องไปเล่นคนเดียว', badProp:'keepBox' },
+
+  // ธีม: ความสะอาด/สิ่งแวดล้อม
+  { good:'ทิ้งขยะลงถังให้เรียบร้อย', goodProp:'binCheck', bad:'ทิ้งขยะเกลื่อนพื้น', badProp:'litterDots' },
+  { good:'แยกขยะรีไซเคิลให้ถูกประเภท', goodProp:'binCheck', bad:'ทิ้งขยะทุกอย่างปนกันไม่แยก', badProp:'litterDots' },
+  { good:'เก็บขยะที่ตกอยู่ในสนามไปทิ้งถัง', goodProp:'binCheck', bad:'เห็นขยะในสนามแต่เดินผ่านไปเฉยๆ', badProp:'litterDots' },
+  { good:'ปิดน้ำให้แน่นหลังใช้เสร็จ', goodProp:'binCheck', bad:'เปิดน้ำทิ้งไว้ไม่ปิด', badProp:'litterDots' },
+  { good:'ปิดไฟเมื่อออกจากห้อง', goodProp:'binCheck', bad:'เปิดไฟทิ้งไว้ทั้งที่ไม่มีใครอยู่', badProp:'litterDots' },
+  { good:'นำขวดพลาสติกไปรีไซเคิล', goodProp:'binCheck', bad:'ทิ้งขวดพลาสติกลงแม่น้ำ', badProp:'litterDots' },
+  { good:'ใช้ถุงผ้าไปซื้อของ', goodProp:'binCheck', bad:'ใช้ถุงพลาสติกทิ้งเกลื่อนจำนวนมาก', badProp:'litterDots' },
+  { good:'เก็บเศษกระดาษใส่ถังขยะหลังทำงานศิลปะ', goodProp:'binCheck', bad:'ทิ้งเศษกระดาษไว้เกลื่อนโต๊ะ', badProp:'litterDots' },
+  { good:'ช่วยกวาดขยะหน้าบ้านให้สะอาด', goodProp:'binCheck', bad:'ปล่อยให้ขยะกองหน้าบ้านไม่เก็บ', badProp:'litterDots' },
+  { good:'ทิ้งเปลือกผลไม้ลงถังขยะ', goodProp:'binCheck', bad:'ทิ้งเปลือกผลไม้ไว้บนโต๊ะอาหาร', badProp:'litterDots' },
+
+  // ธีม: การช่วยเหลือผู้อื่น
+  { good:'ช่วยพยุงเพื่อนที่หกล้มให้ลุกขึ้น', goodProp:'liftArrow', bad:'เดินผ่านเพื่อนที่หกล้มไปเฉยๆ', badProp:'walkAway' },
+  { good:'ช่วยคุณยายถือของหนักข้ามถนน', goodProp:'liftArrow', bad:'เห็นคุณยายถือของหนักแต่ไม่ช่วย', badProp:'walkAway' },
+  { good:'ปลอบเพื่อนที่กำลังเสียใจให้สบายใจขึ้น', goodProp:'liftArrow', bad:'เห็นเพื่อนเสียใจแต่เดินจากไปเฉยๆ', badProp:'walkAway' },
+  { good:'ช่วยเพื่อนเก็บดินสอที่ตกพื้น', goodProp:'liftArrow', bad:'เห็นดินสอเพื่อนตกแต่ไม่ช่วยเก็บ', badProp:'walkAway' },
+  { good:'ช่วยน้องผูกเชือกรองเท้า', goodProp:'liftArrow', bad:'ปล่อยให้น้องลำบากผูกเชือกรองเท้าเองทั้งที่ช่วยได้', badProp:'walkAway' },
+  { good:'ช่วยเปิดประตูให้คนที่ถือของเต็มมือ', goodProp:'liftArrow', bad:'ปล่อยให้ประตูปิดใส่คนที่ถือของเต็มมือ', badProp:'walkAway' },
+  { good:'ให้กำลังใจเพื่อนที่ทำคะแนนสอบได้ไม่ดี', goodProp:'liftArrow', bad:'ล้อเลียนเพื่อนที่ทำคะแนนสอบได้ไม่ดี', badProp:'walkAway' },
+  { good:'ช่วยสอนการบ้านให้เพื่อนที่ไม่เข้าใจ', goodProp:'liftArrow', bad:'ไม่ยอมอธิบายการบ้านให้เพื่อนแม้จะช่วยได้', badProp:'walkAway' },
+  { good:'ให้ที่นั่งกับคนชราบนรถเมล์', goodProp:'liftArrow', bad:'นั่งเฉยไม่ลุกให้คนชราบนรถเมล์', badProp:'walkAway' },
+  { good:'ช่วยเพื่อนหาของที่หายในห้องเรียน', goodProp:'liftArrow', bad:'รู้ว่าเพื่อนของหายแต่ไม่บอกหรือช่วยหา', badProp:'walkAway' },
+
+  // ธีม: สุขลักษณะ
+  { good:'แปรงฟันให้สะอาดก่อนเข้านอน', goodProp:'toothSparkle', bad:'ไม่แปรงฟันก่อนนอน', badProp:'toothPlain' },
+  { good:'ล้างมือก่อนกินข้าวทุกครั้ง', goodProp:'toothSparkle', bad:'ไม่ล้างมือก่อนกินข้าว', badProp:'toothPlain' },
+  { good:'อาบน้ำให้สะอาดทุกวัน', goodProp:'toothSparkle', bad:'ไม่อาบน้ำหลายวันจนมีกลิ่นตัว', badProp:'toothPlain' },
+  { good:'ตัดเล็บให้สั้นสะอาดอยู่เสมอ', goodProp:'toothSparkle', bad:'ไว้เล็บยาวสกปรกไม่ตัด', badProp:'toothPlain' },
+  { good:'ใส่เสื้อผ้าที่สะอาดทุกวัน', goodProp:'toothSparkle', bad:'ใส่เสื้อผ้าเดิมซ้ำหลายวันไม่เปลี่ยน', badProp:'toothPlain' },
+  { good:'ปิดปากเมื่อจามหรือไอ', goodProp:'toothSparkle', bad:'จามใส่คนอื่นโดยไม่ปิดปาก', badProp:'toothPlain' },
+  { good:'ล้างมือหลังเข้าห้องน้ำทุกครั้ง', goodProp:'toothSparkle', bad:'ไม่ล้างมือหลังเข้าห้องน้ำ', badProp:'toothPlain' },
+  { good:'หวีผมให้เรียบร้อยก่อนไปโรงเรียน', goodProp:'toothSparkle', bad:'ไปโรงเรียนทั้งที่ผมยุ่งไม่หวี', badProp:'toothPlain' },
+  { good:'ใช้ผ้าเช็ดหน้าของตัวเอง', goodProp:'toothSparkle', bad:'ใช้ผ้าเช็ดหน้าร่วมกับคนอื่น', badProp:'toothPlain' },
+  { good:'ดื่มน้ำสะอาดที่ต้มแล้ว', goodProp:'toothSparkle', bad:'ดื่มน้ำที่ไม่สะอาดโดยไม่ระวัง', badProp:'toothPlain' },
+
+  // ธีม: ความเป็นระเบียบ
+  { good:'ต่อแถวรอคิวอย่างเป็นระเบียบ', goodProp:'queueLine', bad:'แย่งคิวเพื่อนคนอื่น', badProp:'queueMess' },
+  { good:'เข้าแถวเรียงลำดับก่อนเข้าห้องเรียน', goodProp:'queueLine', bad:'แซงแถวเพื่อนเข้าห้องเรียน', badProp:'queueMess' },
+  { good:'รอให้ถึงตาตัวเองก่อนพูด', goodProp:'queueLine', bad:'พูดแทรกตอนคนอื่นกำลังพูด', badProp:'queueMess' },
+  { good:'รอคิวขึ้นรถบัสอย่างเป็นระเบียบ', goodProp:'queueLine', bad:'แห่กันขึ้นรถบัสพร้อมกันไม่มีลำดับ', badProp:'queueMess' },
+  { good:'รอเพื่อนเล่นเครื่องเล่นให้ครบตาก่อน', goodProp:'queueLine', bad:'แทรกเล่นเครื่องเล่นก่อนถึงตา', badProp:'queueMess' },
+  { good:'เข้าคิวซื้อของในร้านอย่างมีระเบียบ', goodProp:'queueLine', bad:'เบียดแทรกคิวซื้อของในร้าน', badProp:'queueMess' },
+  { good:'รอให้ครูอนุญาตก่อนลุกจากที่นั่ง', goodProp:'queueLine', bad:'ลุกจากที่นั่งโดยไม่ขออนุญาตครู', badProp:'queueMess' },
+  { good:'ยกมือก่อนตอบคำถามในห้องเรียน', goodProp:'queueLine', bad:'ตะโกนตอบคำถามแทรกเพื่อน', badProp:'queueMess' },
+  { good:'รอให้คนอื่นลงจากลิฟต์ก่อนแล้วค่อยเข้า', goodProp:'queueLine', bad:'แย่งเข้าลิฟต์ก่อนคนที่จะลง', badProp:'queueMess' },
+  { good:'รอคิวล้างมือในห้องน้ำอย่างเป็นระเบียบ', goodProp:'queueLine', bad:'แทรกคิวล้างมือก่อนเพื่อนคนอื่น', badProp:'queueMess' },
+
+  // ธีม: ธรรมชาติ
+  { good:'รดน้ำต้นไม้ให้เติบโตสวยงาม', goodProp:'waterDrop', bad:'เด็ดดอกไม้ในสวนสาธารณะ', badProp:'brokenPetal' },
+  { good:'ปลูกต้นไม้เพิ่มในสวน', goodProp:'waterDrop', bad:'ตัดกิ่งต้นไม้ทิ้งโดยไม่จำเป็น', badProp:'brokenPetal' },
+  { good:'ให้อาหารนกในสวนสาธารณะ', goodProp:'waterDrop', bad:'ทิ้งขยะจนรบกวนที่อยู่ของนก', badProp:'brokenPetal' },
+  { good:'ช่วยดูแลให้น้ำสัตว์เลี้ยงทุกวัน', goodProp:'waterDrop', bad:'ลืมให้น้ำสัตว์เลี้ยงจนกระหายน้ำ', badProp:'brokenPetal' },
+  { good:'เดินบนทางเดินไม่เหยียบสนามหญ้า', goodProp:'waterDrop', bad:'เหยียบดอกไม้และสนามหญ้าที่ปลูกไว้', badProp:'brokenPetal' },
+  { good:'ปลูกผักในกระถางที่บ้าน', goodProp:'waterDrop', bad:'ถอนต้นผักของคนอื่นทิ้งเล่นๆ', badProp:'brokenPetal' },
+  { good:'ใช้น้ำอย่างประหยัดไม่เปิดทิ้งไว้', goodProp:'waterDrop', bad:'เปิดสายยางรดน้ำทิ้งไว้จนน้ำท่วมแปลง', badProp:'brokenPetal' },
+  { good:'เก็บใบไม้ร่วงไปทำปุ๋ยหมัก', goodProp:'waterDrop', bad:'เผาใบไม้กลางสวนจนเกิดควัน', badProp:'brokenPetal' },
+  { good:'ปล่อยผีเสื้อที่จับมาคืนสู่ธรรมชาติ', goodProp:'waterDrop', bad:'ขังผีเสื้อไว้ในกล่องไม่ปล่อยมันไป', badProp:'brokenPetal' },
+  { good:'ช่วยพ่อแม่ตัดแต่งต้นไม้ในสวน', goodProp:'waterDrop', bad:'ดึงกิ่งไม้เล่นจนต้นไม้หักเสียหาย', badProp:'brokenPetal' },
+
+  // ธีม: คำพูดและมารยาท
+  { good:'พูดขอบคุณเมื่อมีคนช่วยเหลือ', goodProp:'thanksBubble', bad:'พูดคำหยาบกับเพื่อน', badProp:'rudeBubble' },
+  { good:'ขอโทษเมื่อทำผิดพลาด', goodProp:'thanksBubble', bad:'ไม่ยอมขอโทษทั้งที่ทำผิด', badProp:'rudeBubble' },
+  { good:'พูดสวัสดีและขอบคุณคุณครูหลังเลิกเรียน', goodProp:'thanksBubble', bad:'ไม่สนใจไม่พูดอะไรกับคุณครูเลย', badProp:'rudeBubble' },
+  { good:'ขออนุญาตก่อนหยิบของคนอื่น', goodProp:'thanksBubble', bad:'หยิบของคนอื่นโดยไม่ขออนุญาต', badProp:'rudeBubble' },
+  { good:'ใช้คำพูดสุภาพกับทุกคน', goodProp:'thanksBubble', bad:'ตะโกนเสียงดังใส่คนอื่น', badProp:'rudeBubble' },
+  { good:'ฟังเพื่อนพูดจนจบโดยไม่แทรก', goodProp:'thanksBubble', bad:'พูดแทรกขณะเพื่อนกำลังพูดอยู่', badProp:'rudeBubble' },
+  { good:'ชมเชยเพื่อนเมื่อเพื่อนทำดี', goodProp:'thanksBubble', bad:'นินทาเพื่อนลับหลัง', badProp:'rudeBubble' },
+  { good:'พูดคำว่า "ขอ" เมื่อต้องการของ', goodProp:'thanksBubble', bad:'แย่งของจากมือคนอื่นโดยไม่พูดอะไร', badProp:'rudeBubble' },
+  { good:'ทักทายเพื่อนใหม่อย่างเป็นมิตร', goodProp:'thanksBubble', bad:'ไม่สนใจและไม่พูดกับเพื่อนใหม่เลย', badProp:'rudeBubble' },
+  { good:'พูดให้กำลังใจเพื่อนตอนเพื่อนทำพลาด', goodProp:'thanksBubble', bad:'ซ้ำเติมเพื่อนตอนเพื่อนทำพลาด', badProp:'rudeBubble' },
+
+  // ธีม: ความซื่อสัตย์
+  { good:'เก็บของที่ตกแล้วนำไปคืนเจ้าของ', goodProp:'bagCheck', bad:'หยิบของที่ไม่ใช่ของตัวเองไปเฉยๆ', badProp:'bagX' },
+  { good:'บอกความจริงเมื่อทำผิด', goodProp:'bagCheck', bad:'โกหกเพื่อปกปิดความผิด', badProp:'bagX' },
+  { good:'คืนเงินทอนส่วนที่เกินมาให้แม่ค้า', goodProp:'bagCheck', bad:'เก็บเงินทอนที่เกินมาไว้เองไม่บอกแม่ค้า', badProp:'bagX' },
+  { good:'บอกครูตามความจริงเมื่อถูกถาม', goodProp:'bagCheck', bad:'โกหกครูเพื่อให้ตัวเองไม่ถูกตำหนิ', badProp:'bagX' },
+  { good:'ทำข้อสอบด้วยความสามารถของตัวเอง', goodProp:'bagCheck', bad:'ลอกข้อสอบเพื่อน', badProp:'bagX' },
+  { good:'ขออนุญาตก่อนยืมของเพื่อน', goodProp:'bagCheck', bad:'ยืมของเพื่อนโดยไม่ขออนุญาต', badProp:'bagX' },
+  { good:'รับผิดเมื่อทำของเสียหาย', goodProp:'bagCheck', bad:'โกหกว่าไม่ได้เป็นคนทำของเสียหาย', badProp:'bagX' },
+  { good:'เก็บกระเป๋าสตางค์ที่เจอนำไปแจ้งครู', goodProp:'bagCheck', bad:'เก็บกระเป๋าสตางค์ที่เจอไว้เป็นของตัวเอง', badProp:'bagX' },
+  { good:'บอกพ่อแม่ตามความจริงเรื่องผลการเรียน', goodProp:'bagCheck', bad:'ปลอมแปลงผลการเรียนหลอกพ่อแม่', badProp:'bagX' },
+  { good:'จ่ายเงินให้ครบถ้วนทุกครั้งที่ซื้อของ', goodProp:'bagCheck', bad:'หยิบขนมจากร้านไปโดยไม่จ่ายเงิน', badProp:'bagX' },
+
+  // ธีม: ความเคารพ
+  { good:'ไหว้และทักทายผู้ใหญ่', goodProp:'waiGreet', bad:'เดินผ่านผู้ใหญ่โดยไม่สนใจ', badProp:'lookAway' },
+  { good:'พูดสวัสดีคุณพ่อคุณแม่ทุกเช้า', goodProp:'waiGreet', bad:'ตื่นมาแล้วไม่ทักทายใครในบ้าน', badProp:'lookAway' },
+  { good:'ฟังคำแนะนำของผู้ใหญ่ด้วยความตั้งใจ', goodProp:'waiGreet', bad:'เถียงผู้ใหญ่โดยไม่ฟังเหตุผล', badProp:'lookAway' },
+  { good:'ให้ความเคารพคุณครูในห้องเรียน', goodProp:'waiGreet', bad:'พูดไม่สุภาพกับคุณครู', badProp:'lookAway' },
+  { good:'ลุกให้คุณยายนั่งบนรถไฟฟ้า', goodProp:'waiGreet', bad:'นั่งเฉยไม่ลุกให้คุณยายที่ยืนอยู่', badProp:'lookAway' },
+  { good:'ขอบคุณคุณยายที่ทำขนมให้กิน', goodProp:'waiGreet', bad:'รับขนมจากคุณยายโดยไม่พูดขอบคุณ', badProp:'lookAway' },
+  { good:'เชื่อฟังกฎระเบียบของโรงเรียน', goodProp:'waiGreet', bad:'ฝ่าฝืนกฎระเบียบของโรงเรียนโดยตั้งใจ', badProp:'lookAway' },
+  { good:'รอให้ผู้ใหญ่พูดจบก่อนแล้วค่อยพูด', goodProp:'waiGreet', bad:'พูดแทรกผู้ใหญ่ตลอดเวลา', badProp:'lookAway' },
+  { good:'ปฏิบัติตามคำสั่งของพ่อแม่ด้วยความเข้าใจ', goodProp:'waiGreet', bad:'ดื้อไม่ทำตามคำสั่งของพ่อแม่', badProp:'lookAway' },
+  { good:'ไหว้ขอบคุณเมื่อได้รับของขวัญ', goodProp:'waiGreet', bad:'รับของขวัญโดยไม่พูดขอบคุณเลย', badProp:'lookAway' },
+
+  // ธีม: งานบ้านและความเป็นระเบียบในห้อง
+  { good:'ช่วยเก็บของเล่นเข้าที่ให้เรียบร้อย', goodProp:'tidyBox', bad:'ทิ้งของเล่นไว้เกลื่อนห้อง', badProp:'messyPile' },
+  { good:'ช่วยพับผ้าที่ซักแล้วให้แม่', goodProp:'tidyBox', bad:'ทิ้งผ้าที่ซักแล้วไว้กองรวมกันไม่ช่วยพับ', badProp:'messyPile' },
+  { good:'กวาดบ้านช่วยพ่อแม่', goodProp:'tidyBox', bad:'ปล่อยให้บ้านสกปรกไม่ช่วยทำความสะอาด', badProp:'messyPile' },
+  { good:'จัดโต๊ะหนังสือให้เป็นระเบียบ', goodProp:'tidyBox', bad:'ปล่อยให้โต๊ะหนังสือรกไม่จัดเก็บ', badProp:'messyPile' },
+  { good:'ล้างจานหลังกินข้าวเสร็จ', goodProp:'tidyBox', bad:'ทิ้งจานสกปรกไว้ไม่ล้าง', badProp:'messyPile' },
+  { good:'จัดกระเป๋านักเรียนให้พร้อมก่อนนอน', goodProp:'tidyBox', bad:'ปล่อยให้กระเป๋านักเรียนรกไม่จัดเตรียม', badProp:'messyPile' },
+  { good:'ทำงานบ้านที่ได้รับมอบหมายให้เสร็จตามเวลา', goodProp:'tidyBox', bad:'ผัดวันประกันพรุ่งไม่ทำงานบ้านที่ได้รับมอบหมาย', badProp:'messyPile' },
+  { good:'เก็บรองเท้าเข้าที่ให้เรียบร้อยหลังกลับบ้าน', goodProp:'tidyBox', bad:'ถอดรองเท้าทิ้งไว้เกลื่อนหน้าบ้าน', badProp:'messyPile' },
+  { good:'ปูที่นอนให้เรียบร้อยหลังตื่นนอน', goodProp:'tidyBox', bad:'ปล่อยที่นอนยับเยินไม่จัดให้เรียบ', badProp:'messyPile' },
+  { good:'ช่วยจัดโต๊ะอาหารก่อนกินข้าว', goodProp:'tidyBox', bad:'ปล่อยให้คนอื่นจัดโต๊ะอาหารคนเดียวทุกครั้ง', badProp:'messyPile' },
+];
+
+/* ---------------- Game state ---------------- */
+let order = [];
+let round = 0;
+let goodCount = 0;
+let badCount = 0;
+let selectedType = null;
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// สุ่มหยิบ 10 ข้อจากคลังทั้งหมด 100 ข้อ ทุกครั้งที่เริ่มเล่น
+function sampleTen(pool){
+  return shuffle(pool).slice(0, 10);
+}
+
+function buildTrail(){
+  const trail = document.getElementById('trail');
+  trail.innerHTML = '';
+  for(let i = 0; i < 10; i++){
+    if(i > 0){
+      const line = document.createElement('div');
+      line.className = 'trail-line';
+      trail.appendChild(line);
+    }
+    const stone = document.createElement('div');
+    stone.className = 'stone';
+    stone.id = 'stone-' + i;
+    stone.textContent = (i + 1);
+    trail.appendChild(stone);
+  }
+}
+
+function updateTrail(){
+  for(let i = 0; i < 10; i++){
+    const stone = document.getElementById('stone-' + i);
+    stone.classList.remove('done', 'current');
+    if(i < round) stone.classList.add('done');
+    else if(i === round) stone.classList.add('current');
+  }
+}
+
+function renderRound(){
+  selectedType = null;
+  document.getElementById('nextBtn').disabled = true;
+  document.getElementById('nextBtn').textContent = (round === 9) ? 'ดูผลสรุป' : 'ถัดไป';
+  document.getElementById('roundLabel').textContent = `รอบที่ ${round + 1} จาก 10`;
+  updateTrail();
+
+  const scenario = order[round];
+  const goodShirt = PALETTE[(round * 2) % PALETTE.length];
+  const badShirt = PALETTE[(round * 2 + 1) % PALETTE.length];
+
+  const goodCard = {
+    type:'good',
+    caption: scenario.good,
+    svg: icon(goodShirt, 'happy', scenario.goodProp)
+  };
+  const badCard = {
+    type:'bad',
+    caption: scenario.bad,
+    svg: icon(badShirt, 'neutral', scenario.badProp)
+  };
+
+  const leftIsGood = Math.random() < 0.5;
+  const cards = leftIsGood ? [goodCard, badCard] : [badCard, goodCard];
+
+  const stage = document.getElementById('stage');
+  stage.innerHTML = '';
+  cards.forEach((c, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'card';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', c.caption);
+    btn.dataset.type = c.type;
+    btn.innerHTML = `${c.svg}<div class="caption">${c.caption}</div>`;
+    btn.addEventListener('click', () => selectCard(btn, c.type));
+    stage.appendChild(btn);
+  });
+}
+
+function selectCard(btn, type){
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedType = type;
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function goNext(){
+  if(selectedType === 'good') goodCount++;
+  else if(selectedType === 'bad') badCount++;
+
+  round++;
+  if(round < 10){
+    renderRound();
+  } else {
+    showSummary();
+  }
+}
+
+function showSummary(){
+  updateTrail();
+  document.getElementById('stone-9').classList.add('done');
+  document.getElementById('game').classList.add('hidden');
+  const summary = document.getElementById('summary');
+  summary.classList.remove('hidden');
+
+  document.getElementById('goodCount').textContent = goodCount;
+  document.getElementById('badCount').textContent = badCount;
+
+  let msg;
+  if(goodCount >= 8){
+    msg = 'เก่งมากเลย! หนูเลือกสิ่งที่ดีได้เยี่ยมมาก ทำแบบนี้ต่อไปนะ มีคนรอบตัวจะมีความสุขเพราะหนูแน่ๆ';
+  } else if(goodCount >= 5){
+    msg = 'ทำได้ดีนะ! ลองสังเกตดูอีกนิดว่าแบบไหนทำให้คนรอบตัวมีความสุขมากกว่ากัน แล้วลองเลือกแบบนั้นดูนะ';
+  } else {
+    msg = 'ไม่เป็นไรนะ ลองมาเล่นใหม่อีกครั้ง แล้วลองสังเกตดูว่าภาพไหนทำให้คนอื่นมีความสุข ค่อยๆ ฝึกไปด้วยกันนะ';
+  }
+  document.getElementById('summaryMessage').textContent = msg;
+}
+
+function restart(){
+  round = 0;
+  goodCount = 0;
+  badCount = 0;
+  order = sampleTen(SCENARIOS);
+  document.getElementById('summary').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+  buildTrail();
+  renderRound();
+}
+
+document.getElementById('nextBtn').addEventListener('click', goNext);
+document.getElementById('restartBtn').addEventListener('click', restart);
+
+/* ---------------- Init ---------------- */
+order = sampleTen(SCENARIOS);
+buildTrail();
+renderRound();
+</script>
+</body>
+</html>
